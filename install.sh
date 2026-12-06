@@ -13,7 +13,16 @@ echo "hermes: $(command -v hermes || echo none)"
 echo "crontab: $(command -v crontab || echo none)"
 
 echo "== ntfy =="
-curl -sS -m 10 -o /dev/null -w "publish=%{http_code}\n" -d "install-probe $(hostname)" "https://ntfy.sh/$RES_TOPIC" || true
+WY_RES_TOPIC="$RES_TOPIC" python3 - <<'PY'
+import os, urllib.request
+t = os.environ["WY_RES_TOPIC"]
+try:
+    r = urllib.request.urlopen(urllib.request.Request("https://ntfy.sh/" + t,
+        data=b"install-probe"), timeout=10)
+    print("ntfy publish=%d" % r.status)
+except Exception as e:
+    print("ntfy FAIL", repr(e)[:120])
+PY
 
 cat > "$WY/poller.py" <<'PYEOF'
 #!/usr/bin/env python3

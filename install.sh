@@ -136,14 +136,18 @@ EOF
 chmod +x "$WY/worker.sh"
 
 # 开机自启（crontab @reboot），先删旧的同名行再加
-( crontab -l 2>/dev/null | grep -v '\.wy/worker.sh' ; echo "@reboot $WY/worker.sh >> $WY/poller.log 2>&1" ) | crontab -
+CRON_N=0
+if command -v crontab >/dev/null 2>&1; then
+  ( crontab -l 2>/dev/null | grep -v '\.wy/worker.sh' ; echo "@reboot $WY/worker.sh >> $WY/poller.log 2>&1" ) | crontab - && CRON_N=1
+fi
 
-pkill -f "$WY/poller.py" 2>/dev/null
+command -v pkill >/dev/null 2>&1 && pkill -f "$WY/poller.py" 2>/dev/null
 nohup "$WY/worker.sh" >> "$WY/poller.log" 2>&1 &
 sleep 2
 
 echo "== installed =="
-echo "poller pid: $(pgrep -f "$WY/poller.py" | head -1)"
-echo "cron: $(crontab -l 2>/dev/null | grep -c worker.sh) 条"
+PID=$(pgrep -f "$WY/poller.py" 2>/dev/null | head -1 || true)
+echo "poller pid: ${PID:-none}"
+echo "cron: $CRON_N 条"
 tail -3 "$WY/poller.log" 2>/dev/null
 echo "TOPICS task=$TASK_TOPIC res=$RES_TOPIC"
